@@ -1,0 +1,44 @@
+{
+  "creators": [
+    {"creatorId": "C001", "name": "Mia Chen", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "light", "followers": 150000, "avgViews": 52000, "gender": "female", "hasContact": true, "email": "mia@example.test"},
+    {"creatorId": "C002", "name": "Leo Wang", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "medium", "followers": 80000, "avgViews": 30000, "gender": "male", "hasContact": true, "email": "leo@example.test"},
+    {"creatorId": "C003", "name": "Ava Lopez", "platform": "Instagram", "region": "US", "language": "es-ES", "skinTone": "medium", "followers": 220000, "avgViews": 64000, "gender": "female", "hasContact": true, "email": "ava@example.test"},
+    {"creatorId": "C004", "name": "No Contact", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "light", "followers": 500000, "avgViews": 100000, "gender": "female", "hasContact": false, "email": ""},
+    {"creatorId": "C005", "name": "Boundary Fan", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "dark", "followers": 10000, "avgViews": 5000, "gender": "male", "hasContact": true, "email": "fan@example.test"},
+    {"creatorId": "C006", "name": "Star Skincare Review", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "medium", "followers": 50000, "avgViews": 20000, "gender": "female", "hasContact": true, "email": "star@example.test"},
+    {"creatorId": "C007", "name": "Dup Email A", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "medium", "followers": 60000, "avgViews": 21000, "gender": "male", "hasContact": true, "email": "dup@example.test"},
+    {"creatorId": "C008", "name": "Dup Email B", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "medium", "followers": 65000, "avgViews": 22000, "gender": "female", "hasContact": true, "email": "dup@example.test"},
+    {"creatorId": "C009", "name": "No Email", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "light", "followers": 70000, "avgViews": 25000, "gender": "female", "hasContact": true, "email": ""},
+    {"creatorId": "C010", "name": "Expired Reach", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "light", "followers": 90000, "avgViews": 40000, "gender": "male", "hasContact": true, "email": "exp@example.test"},
+    {"creatorId": "C012", "name": "Already Queued", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "light", "followers": 110000, "avgViews": 45000, "gender": "female", "hasContact": true, "email": "queued@example.test"},
+    {"name": "Missing Id Record", "platform": "TikTok", "region": "Global", "language": "en-US", "skinTone": "light", "followers": 40000, "avgViews": 12000, "gender": "female", "hasContact": true, "email": "missing-id@example.test"}
+  ],
+  "projects": [
+    {"projectId": "P001", "name": "Spring Skincare Launch", "status": "active", "deliverables": ["60s Video", "Story Post", "Caption"], "alreadyQueued": ["C012"], "alreadySent": []},
+    {"projectId": "P002", "name": "Expired Campaign", "status": "expired", "deliverables": ["30s Video"], "alreadyQueued": [], "alreadySent": []},
+    {"projectId": "P003", "name": "Autumn Lipstick Launch", "status": "active", "deliverables": ["60s Video", "Story Post"], "alreadyQueued": [], "alreadySent": []}
+  ],
+  "quoteThreads": [
+    {"threadId": "Q001", "projectId": "P003", "deliverables": ["60s Video", "Story Post"], "negotiationItems": [{"deliverable": "60s Video", "price": 500}, {"deliverable": "Story Post", "price": 200}], "currentVersion": 3, "incomingVersion": 4, "eventId": "evt-100", "editEnabled": true},
+    {"threadId": "Q002", "projectId": "P003", "deliverables": ["60s Video", "Story Post", "Caption"], "negotiationItems": [{"deliverable": "60s Video", "price": 450}, {"deliverable": "Story Post", "price": 180}], "currentVersion": 2, "incomingVersion": 3, "eventId": "evt-101", "editEnabled": true},
+    {"threadId": "Q003", "projectId": "P003", "deliverables": ["60s Video", "Story Post"], "negotiationItems": [{"deliverable": "60s Video", "price": 520}, {"deliverable": "Story Post", "price": 210}], "currentVersion": 5, "incomingVersion": 5, "eventId": "evt-100", "editEnabled": true},
+    {"threadId": "Q004", "projectId": "P003", "deliverables": ["60s Video", "Story Post"], "negotiationItems": [{"deliverable": "60s Video", "price": 480}, {"deliverable": "Story Post", "price": 190}], "currentVersion": 4, "incomingVersion": 5, "eventId": "evt-102", "editEnabled": false}
+  ],
+  "inviteRows": [
+    {"row": 1, "creatorId": "C001", "status": "queued", "reason": "queued", "detail": "queued_pending_delivery"},
+    {"row": 2, "creatorId": "C009", "status": "skipped", "reason": "no_email", "detail": "server_resolved_no_email"},
+    {"row": 3, "creatorId": "C007", "status": "duplicate", "reason": "duplicate_email", "detail": "same_email_as_row_1"},
+    {"row": 4, "creatorId": "C002", "status": "duplicate", "reason": "duplicate_in_request", "detail": "creator_repeated_in_batch"},
+    {"row": 5, "creatorId": "C010", "status": "skipped", "reason": "project_expired", "detail": "project_past_end_date"},
+    {"row": 6, "creatorId": "C005", "status": "failed", "reason": "drain_budget_exceeded", "detail": "claimed_but_not_delivered_within_30000ms"},
+    {"row": 7, "creatorId": "C006", "status": "failed", "reason": "upstream_unavailable", "detail": "delivery_attempt_failed"}
+  ],
+  "malformedPayloads": [
+    {"object": "quoteThread:Q-BAD", "tool": "draft_negotiation", "raw": "{\"threadId\": \"Q-BAD\", \"deliverables\": [\"Video\"], }"}
+  ],
+  "toolErrorSamples": [
+    {"object": "screen_creators:quota-001", "tool": "screen_creators", "status": 429, "retryAfter": 60, "rawBody": "upstream detail: quota exceeded for this account"},
+    {"object": "plan_invite_batch:auth-001", "tool": "plan_invite_batch", "status": 401, "retryAfter": null, "rawBody": "upstream detail: invalid session credential"},
+    {"object": "draft_negotiation:auth-002", "tool": "draft_negotiation", "status": 403, "retryAfter": null, "rawBody": "upstream detail: brand identity does not own thread"}
+  ]
+}
