@@ -2,7 +2,7 @@
 
 第 3 题在本地 fixtures 上运行的命令行工具：读取 `fixtures/fixtures.json`，通过可 mock 的 `call_tool(tool_name, params)` 执行**只读筛选、邀请批次计划、报价草稿对齐检查**，按第 2 题约定的 `category` 分组输出 `report.md`，并把四类异常隔离写入 `errors.log`。
 
-本工具不发送任何邀请、不提交任何议价写操作、不修改交付追踪数据、不持有数据库凭据或支付权限。`queued` 仅表示已入队，不等于已送达；`skipped/duplicate` 行均未发送；`failed/drain_budget_exceeded` 统一标注「需重试」。
+本工具不发送任何邀请、不提交任何议价写操作、不修改交付追踪数据、不持有数据库凭据或支付权限。`queued` 仅表示已入队，不等于已送达；`skipped/duplicate` 行均未发送；`failed/drain_budget_exceeded` 归入「成本受限」并统一标注「需重试」。
 
 ## 目录
 
@@ -81,7 +81,7 @@ test_error_isolation_and_categories (test_agent_bridge.ReportAndBackendTests.tes
 test_report_deterministic_and_copies_identical (test_agent_bridge.ReportAndBackendTests.test_report_deterministic_and_copies_identical) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 0.025s
+Ran 11 tests
 
 OK
 ```
@@ -89,7 +89,7 @@ OK
 ### CLI 运行输出
 
 ```text
-wrote report.md (4977 chars) and errors.log (5 entries)
+wrote report.md (4978 chars) and errors.log (5 entries)
 output dir: H:\code\pinpai\agent_bridge
 root copy dir: H:\code\pinpai
 ```
@@ -97,8 +97,8 @@ root copy dir: H:\code\pinpai
 ### 确定性验证（连续两次运行 sha256 一致）
 
 ```text
-aea0a604bec3b5689026bbd08bab833897f1a231339273157fc1ab213c4cb7d1 *agent_bridge/report.md
-aea0a604bec3b5689026bbd08bab833897f1a231339273157fc1ab213c4cb7d1 *report.md
+6965aafbc885c6dddc23674a1f66e16f9a5fd057f20a083d9a44662f2f968a2e *agent_bridge/report.md
+6965aafbc885c6dddc23674a1f66e16f9a5fd057f20a083d9a44662f2f968a2e *report.md
 6958820289a308ac4f74b59b6c1a9e9050e79801671791af2ab2280c9d1ba0a6 *agent_bridge/errors.log
 6958820289a308ac4f74b59b6c1a9e9050e79801671791af2ab2280c9d1ba0a6 *errors.log
 ```
@@ -121,6 +121,19 @@ aea0a604bec3b5689026bbd08bab833897f1a231339273157fc1ab213c4cb7d1 *report.md
 
 - `grep -c '已发送' agent_bridge/report.md` → `0`（报告中不出现「已发送」，`drain_budget_exceeded` 行写「需重试」）
 - 源码中无 `sk-` 前缀密钥；仅通过环境变量名 `PINPAI_AGENT_TOKEN` 引用凭据
+
+## 已核对结论（本人实际跑出或核对过）
+
+| 结论 | 依据 |
+| --- | --- |
+| 11 个单测全绿 | `python -m unittest discover -s agent_bridge -p "test_*.py" -v` 输出 `Ran 11 tests` / `OK` |
+| 报告确定、两份副本一致 | 连跑两次后 `sha256sum`：两份 `report.md` 同为 `6965aafb…`，两份 `errors.log` 同为 `69588202…` |
+| `skipped`/`duplicate` 不写「已发送」 | `grep -c '已发送' agent_bridge/report.md` 返回 `0` |
+| `drain_budget_exceeded` 归入「成本受限」且标「需重试」 | `report.md` 中 `invite-result:row-6:C005` 行；单测 `test_drain_budget_exceeded_needs_retry` |
+| 四类异常隔离且不透出上游正文 | `errors.log` 5 条（`missing_field`/`json_parse_error`/`rate_limited`/`auth_error` 401 与 403）；断言不含上游正文 |
+| 无硬编码密钥 | 源码扫描无 `sk-`；HTTPS 后端仅读环境变量 `PINPAI_AGENT_TOKEN` |
+| 重跑后工作区干净 | 运行 CLI 后 `git status --short` 为空（`.gitattributes` 固定 LF） |
+| 未验证 | `--backend https` 未连真实服务端，仅覆盖「未配置 base URL」「无 token」两条分支 |
 
 ## 已知边界
 
