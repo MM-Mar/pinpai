@@ -1,0 +1,7 @@
+report.md text eol=lf
+errors.log text eol=lf
+agent_bridge/report.md text eol=lf
+agent_bridge/errors.log text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.md text eol=lf
