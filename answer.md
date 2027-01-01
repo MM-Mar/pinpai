@@ -357,11 +357,11 @@
 
 ## 第 4 题：交付说明
 
-> 复现：根目录 `README.md`；以下数字均本机实测。
+> 复现见根目录 `README.md`；数字均本机实测。
 
-**契约/配置**：输入 `agent_bridge/fixtures/fixtures.json`（creators 12、projects 3、quoteThreads 4、inviteRows 7、malformedPayloads 1、toolErrorSamples 3）；`call_tool(tool_name, params)`，tool ∈ `screen_creators`/`plan_invite_batch`/`draft_negotiation`（参数见第 2 题）。输出 `report.md`（五组 `category`：对象标识/分类/证据/建议下一步）与 `errors.log`（每行 JSON：`code`/`object`/`category`/`message`，可选 `status`/`retryAfter`），同时写 `agent_bridge/` 与根目录且逐字节一致。配置：`--fixtures`、`--output-dir`、`--root-dir`、`--backend {mock,https}`、`--base-url`/`PINPAI_AGENT_BASE_URL`、`--token-env`（默认 `PINPAI_AGENT_TOKEN`）；无凭据值。
+**契约/配置**：输入 `agent_bridge/fixtures/fixtures.json`（creators 12、projects 3、quoteThreads 4、inviteRows 7、malformedPayloads 1、toolErrorSamples 3）；`call_tool(tool_name, params)`，tool ∈ `screen_creators`/`plan_invite_batch`/`draft_negotiation`（参数见第 2 题）。输出 `report.md`（五组 `category`：对象标识/分类/证据/建议下一步）+ `errors.log`（每行 JSON：`code`/`object`/`category`/`message`，可选 `status`/`retryAfter`），写 `agent_bridge/` 与根目录且逐字节一致。配置：`--fixtures`、`--output-dir`、`--root-dir`、`--backend {mock,https}`、`--base-url`/`PINPAI_AGENT_BASE_URL`、`--token-env`（默认 `PINPAI_AGENT_TOKEN`）；无凭据值。
 
-**失败重试与升级**：`missing_field`/`json_parse_error` 隔离记 `errors.log`、不透出原始载荷，补数据重跑→需补信息；`429`+`Retry-After` 记 `retryAfter`、不发上游不预扣，调度/用户按 `Retry-After` 退避→成本受限；`401` 不重试不接触密钥→需人确认；`403` 停止重试→越权拒绝；`drain_budget_exceeded` 标「需重试」绝不标 sent，服务端下轮投递重试，持续超时升级人工；超 1000 行整批拒绝、超 200 去重邮箱部分 `batch_cap_exceeded`，拆分重提→需人确认。
+**失败重试与升级**：`missing_field`/`json_parse_error` 隔离记 `errors.log`、不透出原始载荷，补数据重跑→需补信息；`429`+`Retry-After` 记 `retryAfter`、不发上游不预扣，调度/用户按 `Retry-After` 退避→成本受限；`401` 不重试不接触密钥→需人确认；`403` 停止重试→越权拒绝；`drain_budget_exceeded` 标「需重试」绝不标 sent，服务端下轮重试，持续超时升级人工；超 1000 行整批拒绝、超 200 去重邮箱部分 `batch_cap_exceeded`，拆分重提→需人确认。
 
 **接入骨架（仅结构字段，无凭据）**：
 
@@ -380,13 +380,13 @@ chatTrigger -> httpRequest POST {{$env.PINPAI_AGENT_BASE_URL}}/tools/screen_crea
 errorTrigger -> function(仅留 code/object/category，丢弃上游正文) -> 通知
 ```
 
-**凭据与退避归属**：Agent 只做查询/计划/草稿，不需数据库与支付权限（一）；提示词/上下文/日志/参数可被导出或注入读取，凭据进上下文即扩大泄露面；会话凭据绑定品牌身份，须由服务端解析并校验归属（二.3）；积分余额以服务端为准（二.1），收件邮箱由服务端解析（二.2）。`429` 退避由调度层/用户按 `Retry-After` 触发（服务端不发上游、不预扣、幂等重放放行，二.1），Agent 只映射「成本受限」；`drain_budget_exceeded` 重试由服务端异步投递队列下一轮触发（二.2），Agent 只标「需重试」、不当永久失败、不自行重发。
+**凭据与退避归属**：Agent 只做查询/计划/草稿，不需数据库与支付权限（一）；上下文/日志/参数可被导出或注入读取，凭据进上下文即扩大泄露面；会话凭据绑定品牌身份，须由服务端解析并校验归属（二.3）；积分余额以服务端为准（二.1），收件邮箱由服务端解析（二.2）。`429` 退避由调度层/用户按 `Retry-After` 触发（服务端不发上游、不预扣、幂等重放放行，二.1），Agent 只映射「成本受限」；`drain_budget_exceeded` 重试由服务端下一轮异步投递触发（二.2），Agent 只标「需重试」、不当永久失败、不自行重发。
 
 **必须由人确认**：批量发送邀请（一、二.2）；还价/接受/拒绝与报价确认（二.3，服务端解析身份、校验归属、带 `threadVersion`/`idempotencyKey`）；追踪写操作：登记视频、改成本/标签、隐藏条目、刷新、加标签（二.4，校验归属人）；项目过期续期/放弃（二.2）；开启编辑开关（二.3）；`drain_budget_exceeded` 持续超时容量决策（二.2）。
 
-**真实自查（本机实测）**：① `python -m unittest discover -s agent_bridge -p 'test_*.py' -v` → `Ran 11 tests`/`OK`；② 连跑两次后 `sha256sum agent_bridge/report.md report.md agent_bridge/errors.log errors.log` → 两次一致（`report.md` `6965aafb…`、`errors.log` `69588202…`）；③ `grep -c '已发送' agent_bridge/report.md` → `0`；④ `cat agent_bridge/errors.log` → 5 条（`missing_field`/`json_parse_error`/`rate_limited`(429,60s)/`auth_error`(401)/`auth_error`(403)，无上游正文）；⑤ `git status --short` + `sk-` 扫描 → 无 `.env`/密钥，仅 `PINPAI_AGENT_TOKEN` 变量名。其余见 `agent_bridge/README.md`「已核对结论」。
+**真实自查（本机实测）**：① `python -m unittest discover -s agent_bridge -p 'test_*.py' -v` → `Ran 11 tests`/`OK`；② 连跑两次 `sha256sum agent_bridge/report.md report.md agent_bridge/errors.log errors.log` → 两次一致（`6965aafb…`/`69588202…`）；③ `grep -c '已发送' agent_bridge/report.md` → `0`；④ `errors.log` 5 条（`missing_field`/`json_parse_error`/`rate_limited` 429,60s/`auth_error` 401/403），无上游正文；⑤ `git status --short` + `sk-` 扫描 → 无 `.env`/密钥，仅 `PINPAI_AGENT_TOKEN`。
 
-**自查自修**：首跑 `grep -c '已发送' agent_bridge/report.md` 得 `1`（命中 `row-6:C005`「不得标为已发送」）→ 对照二.2「下轮重试，绝不标 sent」与题 3「`skipped/duplicate` 不得写『已发送』」，字面命中会被自动检查误判 → 结论：措辞冲突，统一「不得标为已送达」→ 改 `INVITE_RESULT_MAPPING[('failed','drain_budget_exceeded')]`（`633dca6`）→ 重跑 `grep -c` 为 `0`，两份哈希一致，新增 `test_drain_budget_exceeded_needs_retry` 断言不含「已发送」且含「需重试」，11 单测通过（`b8fddd8`）。另修 CRLF：P8 重跑后 `git status` 显示 4 产物被改而 sha256 未变，因 `core.autocrlf=true` 签出为 CRLF，加 `.gitattributes` 固定 `eol=lf` 后干净（`b0444fe`）。
+**自查自修**：首跑 `grep -c '已发送' agent_bridge/report.md` 得 `1`（命中 `row-6:C005`「不得标为已发送」）→ 对照二.2「下轮重试，绝不标 sent」与题 3「`skipped/duplicate` 不得写『已发送』」，字面命中会被自动检查误判 → 结论：措辞冲突，统一「不得标为已送达」→ 改 `INVITE_RESULT_MAPPING[('failed','drain_budget_exceeded')]`（`633dca6`）→ 重跑 `grep -c` 为 `0`，两份哈希一致，新增单测断言不含「已发送」且含「需重试」，11 单测通过（`b8fddd8`）。另修 CRLF：P8 重跑后 `git status` 显示 4 产物被改而 sha256 未变，因 `core.autocrlf=true` 签出为 CRLF，加 `.gitattributes` 固定 `eol=lf` 后干净（`b0444fe`）。
 
 **上线当天误报「永久失败」同步消息**：
 
