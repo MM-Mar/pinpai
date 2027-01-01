@@ -36,7 +36,7 @@
 
 | 阶段 | 分支（从 → 到） | 内容 | 合并方式 |
 | --- | --- | --- | --- |
-| P0 初始化 | 直接 `main` | `git init`、GitHub 建仓、mattpocock-skills setup（已完成） | 已推送 `4027ee7` |
+| P0 初始化 | 直接 `main` | `git init`、GitHub 建仓、mattpocock-skills setup（已完成） | 已推送 `3f8ffcc` |
 | P1 计划书 | `docs/development-plan` → `main` | 本文件 | `--no-ff` 合并 |
 | P2 题 3 合约与 fixtures | `feat/bridge-contracts` → `main` | fixtures 数据结构、`call_tool` 可 mock 契约、HTTPS 替换位、规则规格 | `--no-ff` 合并 |
 | P3 题 3 核心实现 | `feat/bridge-core` → `main` | `agent_bridge.py`：`filter_creators`、`plan_invite_batch`、`check_negotiation_items`、异常隔离、报告生成 | `--no-ff` 合并 |

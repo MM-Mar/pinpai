@@ -363,7 +363,7 @@
 
 **真实自查**：① `python -m unittest discover -s agent_bridge -p 'test_*.py' -v` → `Ran 12 tests`/`OK`；② 连跑两次 `sha256sum` 一致（`6965aafb…`/`69588202…`）；③ `grep -c '已发送' agent_bridge/report.md` → `0`；④ `errors.log` 5 条（`missing_field`/`json_parse_error`/`rate_limited` 429,60s/`auth_error` 401/403），无上游正文；⑤ `git status --short` + `sk-` 扫描 → 无 `.env`/密钥，仅 `PINPAI_AGENT_TOKEN`。
 
-**自查自修**：首跑 `grep -c '已发送'` 得 `1`（`row-6:C005`「不得标为已发送」）→ 对照二.2「下轮重试，绝不标 sent」与题 3「`skipped/duplicate` 不得写『已发送』」，字面命中会被自动检查误判 → 结论：措辞冲突，统一「不得标为已送达」→ 改 `INVITE_RESULT_MAPPING[('failed','drain_budget_exceeded')]`（`633dca6`）→ 重跑 `grep -c` 为 `0`，两份哈希一致，新增单测断言不含「已发送」且含「需重试」（`b8fddd8`）；当前 12 个单测全部通过。
+**自查自修**：首跑 `grep -c '已发送'` 得 `1`（`row-6:C005`「不得标为已发送」）→ 对照二.2「下轮重试，绝不标 sent」与题 3「`skipped/duplicate` 不得写『已发送』」，字面命中会被自动检查误判 → 结论：措辞冲突，统一「不得标为已送达」→ 改 `INVITE_RESULT_MAPPING[('failed','drain_budget_exceeded')]`（`35429e8`）→ 重跑 `grep -c` 为 `0`，两份哈希一致，新增单测断言不含「已发送」且含「需重试」（`344ab64`）；当前 12 个单测全部通过。
 
 **上线当天误报「永久失败」同步消息**：
 
