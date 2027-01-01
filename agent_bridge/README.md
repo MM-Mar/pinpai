@@ -10,7 +10,7 @@
 agent_bridge/
 ├── agent_bridge.py           # 实现：filter_creators / plan_invite_batch / check_negotiation_items + CLI
 ├── fixtures/fixtures.json    # 达人、项目、报价线程、逐行邀请结果、坏 JSON 与 429/401/403 样本
-├── test_agent_bridge.py      # 10 个 unittest 用例
+├── test_agent_bridge.py      # 11 个 unittest 用例（含已提交产物与生成结果一致性校验）
 ├── README.md                 # 本文件
 ├── report.md                 # 程序生成的报告（与仓库根目录 report.md 内容一致）
 └── errors.log                # 程序生成的异常隔离日志（与仓库根目录 errors.log 内容一致）
@@ -81,7 +81,7 @@ test_error_isolation_and_categories (test_agent_bridge.ReportAndBackendTests.tes
 test_report_deterministic_and_copies_identical (test_agent_bridge.ReportAndBackendTests.test_report_deterministic_and_copies_identical) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 0.024s
+Ran 11 tests in 0.025s
 
 OK
 ```
