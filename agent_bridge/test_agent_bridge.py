@@ -189,6 +189,23 @@ class ReportAndBackendTests(unittest.TestCase):
         self.assertIn('quote-thread:Q001', report)
         self.assertIn('invite-result:row-1:C001', report)
 
+    def test_module_level_call_tool_default_and_mockable(self):
+        screen = ab.call_tool('screen_creators', {'criteria': {}})
+        ids = [item['creatorId'] for item in screen['creators']]
+        self.assertIn('C001', ids)
+        self.assertNotIn('C004', ids)
+        plan = ab.call_tool('plan_invite_batch', {'projectId': 'P001', 'creatorIds': ['C001']})
+        self.assertEqual(plan['rows'][0]['status'], 'queued')
+        custom = mock.Mock()
+        custom.call_tool.return_value = {'ok': True}
+        self.assertEqual(ab.call_tool('any_tool', {'a': 1}, backend=custom), {'ok': True})
+        custom.call_tool.assert_called_once_with('any_tool', {'a': 1})
+        with mock.patch.object(ab, 'call_tool', wraps=ab.call_tool) as spy:
+            ab.build_report(self.fixtures, ab.MockBackend(self.fixtures))
+        called_tools = [call.args[0] for call in spy.call_args_list]
+        for expected in ('screen_creators', 'plan_invite_batch', 'draft_negotiation'):
+            self.assertIn(expected, called_tools)
+
     def test_report_deterministic_and_copies_identical(self):
         first = ab.build_report(self.fixtures, ab.MockBackend(self.fixtures))
         second = ab.build_report(self.fixtures, ab.MockBackend(self.fixtures))
