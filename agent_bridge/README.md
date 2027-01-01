@@ -10,7 +10,7 @@
 agent_bridge/
 ├── agent_bridge.py           # 实现：filter_creators / plan_invite_batch / check_negotiation_items + CLI
 ├── fixtures/fixtures.json    # 达人、项目、报价线程、逐行邀请结果、坏 JSON 与 429/401/403 样本
-├── test_agent_bridge.py      # 11 个 unittest 用例（含已提交产物与生成结果一致性校验）
+├── test_agent_bridge.py      # 12 个 unittest 用例（含模块级 call_tool、已提交产物与生成结果一致性校验）
 ├── README.md                 # 本文件
 ├── report.md                 # 程序生成的报告（与仓库根目录 report.md 内容一致）
 └── errors.log                # 程序生成的异常隔离日志（与仓库根目录 errors.log 内容一致）
@@ -60,6 +60,7 @@ python agent_bridge/agent_bridge.py --backend https --base-url "$PINPAI_AGENT_BA
   - 只校验长度与逐项对应（`deliverable` 与 `price`），返回 `aligned`、`blockers`、`writesPerformed=0`、`writeAllowed=false`
 - `MockBackend.call_tool(tool_name, params)`：只读 fixtures，不联网；对 `plan_invite_batch` 拒绝 `email/emails/customEmail/...`，对 `draft_negotiation` 拒绝 `threadVersion/idempotencyKey/eventId/submit/apply/write`
 - `HttpToolBackend.call_tool(...)`：真实 HTTPS 替换位，`429` 读取 `Retry-After` 并映射为 `rate_limited`；`401/403` 映射为 `auth_error`；所有错误**不透出上游错误正文**
+- `call_tool(tool_name, params)`：模块级可 mock 入口，默认使用基于打包 fixtures 的 `MockBackend`；可传入 `backend` 替换为 `HttpToolBackend` 或其他后端；`build_report` 内部也通过它调用工具
 - `build_report(fixtures, backend)`：确定性生成 `report.md` 与 `errors.log`；缺字段、坏 JSON、`429`、`401/403` 四类异常分别隔离记录，单条失败不中断其他对象
 
 ## 实测结果（本机真实运行）
@@ -78,10 +79,11 @@ test_plan_invite_row_statuses_and_no_custom_email (test_agent_bridge.FilterAndPl
 test_call_tool_mock_guards_and_https_seam (test_agent_bridge.ReportAndBackendTests.test_call_tool_mock_guards_and_https_seam) ... ok
 test_drain_budget_exceeded_needs_retry (test_agent_bridge.ReportAndBackendTests.test_drain_budget_exceeded_needs_retry) ... ok
 test_error_isolation_and_categories (test_agent_bridge.ReportAndBackendTests.test_error_isolation_and_categories) ... ok
+test_module_level_call_tool_default_and_mockable (test_agent_bridge.ReportAndBackendTests.test_module_level_call_tool_default_and_mockable) ... ok
 test_report_deterministic_and_copies_identical (test_agent_bridge.ReportAndBackendTests.test_report_deterministic_and_copies_identical) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests
+Ran 12 tests
 
 OK
 ```
@@ -126,7 +128,7 @@ root copy dir: H:\code\pinpai
 
 | 结论 | 依据 |
 | --- | --- |
-| 11 个单测全绿 | `python -m unittest discover -s agent_bridge -p "test_*.py" -v` 输出 `Ran 11 tests` / `OK` |
+| 12 个单测全绿 | `python -m unittest discover -s agent_bridge -p "test_*.py" -v` 输出 `Ran 12 tests` / `OK` |
 | 报告确定、两份副本一致 | 连跑两次后 `sha256sum`：两份 `report.md` 同为 `6965aafb…`，两份 `errors.log` 同为 `69588202…` |
 | `skipped`/`duplicate` 不写「已发送」 | `grep -c '已发送' agent_bridge/report.md` 返回 `0` |
 | `drain_budget_exceeded` 归入「成本受限」且标「需重试」 | `report.md` 中 `invite-result:row-6:C005` 行；单测 `test_drain_budget_exceeded_needs_retry` |

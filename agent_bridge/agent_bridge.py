@@ -485,6 +485,24 @@ class HttpToolBackend:
         return payload
 
 
+_DEFAULT_FIXTURES_PATH = Path(__file__).resolve().parent / 'fixtures' / 'fixtures.json'
+_default_backend: Any = None
+
+
+def _default_mock_backend() -> MockBackend:
+    # Lazily build the default MockBackend from the bundled fixtures.
+    global _default_backend
+    if _default_backend is None:
+        _default_backend = MockBackend(load_fixtures(_DEFAULT_FIXTURES_PATH))
+    return _default_backend
+
+
+def call_tool(tool_name: str, params: dict[str, Any] | None = None, backend: Any = None) -> dict[str, Any]:
+    # Module-level mockable entry point; defaults to MockBackend over the bundled fixtures.
+    target = backend if backend is not None else _default_mock_backend()
+    return target.call_tool(tool_name, params)
+
+
 def _md_cell(value: Any) -> str:
     return str(value).replace('|', '/').replace('\n', ' ')
 
@@ -493,6 +511,10 @@ def build_report(fixtures: dict[str, Any], backend: Any = None) -> tuple[str, st
     '''Build deterministic report.md and errors.log from fixtures. Isolates every failure.'''
     fixtures = fixtures or {}
     backend = backend or MockBackend(fixtures)
+
+    def invoke(name: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        return call_tool(name, params, backend=backend)
+
     errors: list[dict[str, Any]] = []
     items: list[dict[str, str]] = []
     quote_summaries: list[dict[str, Any]] = []
@@ -598,7 +620,7 @@ def build_report(fixtures: dict[str, Any], backend: Any = None) -> tuple[str, st
     default_criteria = {'platform': 'TikTok', 'region': 'Global', 'language': 'all', 'mode': 'pro'}
     screened: list[dict[str, Any]] = []
     try:
-        screen_response = backend.call_tool('screen_creators', {'criteria': default_criteria})
+        screen_response = invoke('screen_creators', {'criteria': default_criteria})
         candidates = screen_response.get('creators') if isinstance(screen_response, dict) else None
         if isinstance(candidates, list):
             screened = [item for item in candidates if isinstance(item, dict)]
@@ -611,7 +633,7 @@ def build_report(fixtures: dict[str, Any], backend: Any = None) -> tuple[str, st
     for project_id, creator_ids in plan_requests:
         request = {'projectId': project_id, 'creatorIds': creator_ids}
         try:
-            plan = backend.call_tool('plan_invite_batch', request)
+            plan = invoke('plan_invite_batch', request)
         except ToolError as error:
             record_tool_error(error)
             continue
@@ -659,7 +681,7 @@ def build_report(fixtures: dict[str, Any], backend: Any = None) -> tuple[str, st
     for thread in valid_threads:
         thread_id = str(thread.get('threadId'))
         try:
-            draft = backend.call_tool('draft_negotiation', {'threadId': thread_id})
+            draft = invoke('draft_negotiation', {'threadId': thread_id})
         except ToolError as error:
             record_tool_error(error)
             continue
@@ -711,7 +733,7 @@ def build_report(fixtures: dict[str, Any], backend: Any = None) -> tuple[str, st
         tool_name = str(sample.get('tool') or 'unknown_tool')
         object_id = str(sample.get('object') or ('error:' + tool_name))
         try:
-            backend.call_tool(tool_name, {'fixtureError': object_id})
+            invoke(tool_name, {'fixtureError': object_id})
         except ToolError as error:
             record_tool_error(error)
         except Exception:

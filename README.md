@@ -9,7 +9,7 @@
 ```bash
 git clone https://github.com/MM-Mar/pinpai.git && cd pinpai
 
-# 1) 跑单测：11 个用例
+# 1) 跑单测：12 个用例
 python -m unittest discover -s agent_bridge -p "test_*.py" -v
 
 # 2) 生成报告与错误日志（同时写 agent_bridge/ 与仓库根目录）
@@ -24,7 +24,7 @@ sha256sum agent_bridge/report.md report.md agent_bridge/errors.log errors.log
 git status --short
 ```
 
-预期：`Ran 11 tests` / `OK`；`wrote report.md (4978 chars) and errors.log (5 entries)`；两次哈希相同（`report.md` `6965aafb…68a2e`，`errors.log` `69588202…1ba0a6`）；`git status --short` 无输出。
+预期：`Ran 12 tests` / `OK`；`wrote report.md (4978 chars) and errors.log (5 entries)`；两次哈希相同（`report.md` `6965aafb…68a2e`，`errors.log` `69588202…1ba0a6`）；`git status --short` 无输出。
 
 ## 二、目录与提交物对照
 
@@ -33,7 +33,7 @@ git status --short
 | `answer.md` | 第 1、2、4 题正文 + 加分题（顶部有评分点对照表） | 1 / 2 / 4 / 加分 |
 | `agent_bridge/agent_bridge.py` | `filter_creators`、`plan_invite_batch`、`check_negotiation_items`、`MockBackend`/`HttpToolBackend`、报告生成与 CLI | 3 |
 | `agent_bridge/fixtures/fixtures.json` | 达人/项目/报价线程/逐行结果/坏 JSON/429·401·403 样本 | 3 |
-| `agent_bridge/test_agent_bridge.py` | 11 个单测 | 3 |
+| `agent_bridge/test_agent_bridge.py` | 12 个单测 | 3 |
 | `agent_bridge/README.md` | 运行命令、依赖、实测输出、已核对结论 | 3 |
 | `agent_bridge/report.md` | 按 `category` 五组输出 | 3 |
 | `agent_bridge/errors.log` | 四类异常隔离日志（5 条 JSON） | 3 |
