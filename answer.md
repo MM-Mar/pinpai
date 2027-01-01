@@ -2,6 +2,23 @@
 
 > 提交物说明：第 3 题代码、fixtures、测试与运行产物位于 `agent_bridge/`；`report.md` 与 `errors.log` 在仓库根目录各有一份与 `agent_bridge/` 逐字节一致的副本。本文第 4 题中的自查记录全部来自本机真实命令输出。
 
+## 评分点对照表（评阅用）
+
+| 题号 | 要求 | 位置 |
+| --- | --- | --- |
+| 1.1 | ≤6 个澄清问题 + 各自影响步骤 | 本文 1.1 |
+| 1.2 | 任务表（契约/权限/Agent 接入/验证） | 本文 1.2 |
+| 1.3 | 三类清单 + 7 项归属 | 本文 1.3 |
+| 1.4 | ≤150 字同步消息（128 字） | 本文 1.4 |
+| 2.1 | 3 个输入 Schema + 来源 + 禁止参数 | 本文 2.1 |
+| 2.2 | 输出 Schema + 429/401/403/drain 映射 | 本文 2.2 |
+| 2.3 | 2 个边界用例 | 本文 2.3 |
+| 2.4 | 3 条 Prompt 规则 + 真实数据自查 | 本文 2.4 |
+| 3 | 代码 / fixtures / 单测 / README / report / errors | `agent_bridge/`（根目录有 `report.md`、`errors.log` 副本） |
+| 4 | 一页纸交付说明全部小问 | 本文 4.1–4.9 |
+| 加分题 | 用户场景 / 范围优先级 / 指标 / 风险 | 本文「加分题」 |
+| 运行复现 | 三条命令跑通 | 根目录 `README.md` |
+
 ---
 
 ## 第 1 题：需求拆解与权限边界
@@ -340,111 +357,103 @@
 
 ## 第 4 题：交付说明
 
-### 4.1 输入/输出契约与配置项
+> 评阅人先看根目录 `README.md` 的三条命令即可复现全部结果；本节数字均来自本机真实运行。
 
-- **输入**：`agent_bridge/fixtures/fixtures.json`（达人 `creators`、项目 `projects`、报价线程 `quoteThreads`、逐行邀请结果 `inviteRows`、坏 JSON 样本 `malformedPayloads`、工具错误样本 `toolErrorSamples`）。
-- **工具调用契约**：`call_tool(tool_name, params)`；`tool_name ∈ {screen_creators, plan_invite_batch, draft_negotiation}`；`params` 见第 2 题输入 Schema。
-- **输出**：`report.md`（按 `category` 五组，列：对象标识 / 分类 / 证据 / 建议下一步）+ `errors.log`（每行一条 JSON：`code`、`object`、`category`、`message`，可选 `status`、`retryAfter`）；两份文件同时写入 `agent_bridge/` 与仓库根目录。
-- **配置项**：`--fixtures`（输入路径，默认 `agent_bridge/fixtures/fixtures.json`）、`--output-dir`（默认 `agent_bridge/`）、`--root-dir`（可选第二输出目录）、`--backend {mock,https}`、`--base-url`（或环境变量 `PINPAI_AGENT_BASE_URL`）、`--token-env`（默认 `PINPAI_AGENT_TOKEN`）。**仓库中不存任何凭据值。**
+### 4.1 契约与配置项
 
-### 4.2 失败重试与人工升级条件
+- 输入：`agent_bridge/fixtures/fixtures.json`（`creators` 12 / `projects` 3 / `quoteThreads` 4 / `inviteRows` 7 / `malformedPayloads` 1 / `toolErrorSamples` 3）。
+- 工具契约：`call_tool(tool_name, params)`，`tool_name ∈ {screen_creators, plan_invite_batch, draft_negotiation}`，参数见第 2 题 Schema；返回只读结果或抛 `ToolError`。
+- 输出：`report.md`（按 `category` 五组，列：对象标识 / 分类 / 证据 / 建议下一步）+ `errors.log`（每行一条 JSON：`code`/`object`/`category`/`message`，可选 `status`/`retryAfter`）；同时写入 `agent_bridge/` 与仓库根目录，两份逐字节一致。
+- 配置项：`--fixtures`、`--output-dir`、`--root-dir`、`--backend {mock,https}`、`--base-url`（或 `PINPAI_AGENT_BASE_URL`）、`--token-env`（默认 `PINPAI_AGENT_TOKEN`）。仓库不含任何凭据值。
 
-| 失败类型 | 处理 | 重试 | 升级 |
+### 4.2 失败重试与人工升级
+
+| 情况 | 处理 | 谁重试 | 升级到 |
 | --- | --- | --- | --- |
-| 缺字段（`missing_field`） | 隔离记入 `errors.log`，单条不中断 | 否，补数据后重跑该条 | `需补信息` |
-| JSON 解析失败（`json_parse_error`） | 隔离记入 `errors.log`，不透出原始载荷 | 否，修复载荷后重跑 | `需补信息` |
-| `429` + `Retry-After` | 隔离记录 `retryAfter`，不重试上游、不预扣积分 | 由调度或用户按 `Retry-After` 退避后重新发起 | `成本受限` |
-| `401` | 隔离记录，Agent 不重试、不接触密钥 | 否 | `需人确认`：人工修复接入凭据/会话 |
-| `403` | 隔离记录，停止重试 | 否 | `越权拒绝`：人工核对品牌身份与归属 |
-| `failed/drain_budget_exceeded` | 标「需重试」，绝不标 `sent` | 由下一轮异步投递重试 | 若持续超时升级人工排查投递容量 |
-| 超 1000 行 | 整批拒绝（`too_many_rows`） | 拆分后重提 | `需人确认` |
-| 超 200 去重有效邮箱 | 超出部分 `skipped/batch_cap_exceeded` | 拆下一批 | `需人确认` |
+| 缺字段 `missing_field` | 隔离记 `errors.log`，不中断 | 补数据后重跑该条 | 需补信息 |
+| 坏 JSON `json_parse_error` | 隔离记录，不透出原始载荷 | 修复载荷后重跑 | 需补信息 |
+| `429` + `Retry-After` | 隔离记录 `retryAfter`，不发上游、不预扣积分 | 调度/用户按 `Retry-After` 退避 | 成本受限 |
+| `401` | 隔离记录，不重试、不接触密钥 | 不重试 | 需人确认 |
+| `403` | 隔离记录，停止重试 | 不重试 | 越权拒绝 |
+| `failed/drain_budget_exceeded` | 标「需重试」，绝不标 sent | 服务端下一轮异步投递 | 持续超时再升级人工 |
+| 超 1000 行 / 超 200 去重邮箱 | 整批拒绝 / 超出部分 `batch_cap_exceeded` | 拆分后重提 | 需人确认 |
 
-### 4.3 接入骨架
+### 4.3 接入骨架（只写结构字段，不含凭据）
 
-**Claude Code（skill / MCP）骨架（只列结构字段，不含凭据）**
+Claude Code（skill / MCP）：
 
 ```yaml
-skill:
-  name: pinpai-agent-bridge
-  description: 品牌达人合作平台只读筛选、邀请计划与议价草稿
-  tools:
-    - screen_creators     # 只读
-    - plan_invite_batch   # 只出计划
-    - draft_negotiation   # 只出草稿
-  mcp_server:
-    transport: https
-    endpoint_env: PINPAI_AGENT_BASE_URL
-    auth:
-      type: bearer
-      token_env: PINPAI_AGENT_TOKEN   # 只读环境变量，不写入仓库
-  guardrails:
-    - 不接收/不输出收件邮箱
-    - 不接收 threadVersion / idempotencyKey / eventId
-    - 不透出上游错误正文
-    - 写操作一律返回「需人确认」
+skill: {name: pinpai-agent-bridge, tools: [screen_creators, plan_invite_batch, draft_negotiation]}
+mcp_server:
+  transport: https
+  endpoint_env: PINPAI_AGENT_BASE_URL
+  auth: {type: bearer, token_env: PINPAI_AGENT_TOKEN}   # 只读环境变量，不写入仓库
+guardrails: [不接收/不输出收件邮箱, 不接收 threadVersion/idempotencyKey/eventId, 不透出上游错误正文, 写操作一律返回需人确认]
 ```
 
-**n8n（HTTP 节点 + 错误处理）骨架**
+n8n（HTTP 节点 + 错误处理；凭据走 n8n Credentials，只留占位 id）：
 
-```text
-[Manual Trigger / Chat Trigger]
-  -> [HTTP Request: POST {PINPAI_AGENT_BASE_URL}/tools/screen_creators]
-       headers: Authorization: Bearer {{$env.PINPAI_AGENT_TOKEN}}  (凭据走 n8n Credentials，不写在节点 JSON)
-  -> [IF: status == 429]  -> [Wait: Retry-After] -> [人工确认节点] -> 结束
-  -> [IF: status in 401/403] -> [Stop and Error: auth_required/forbidden_scope] -> 人工处理
-  -> [IF: status == 200] -> [Function: 校验输出 category/evidence] -> [人工确认发送节点]
-  -> [Error Trigger] -> [Function: 记录 code/object/category，隐藏上游正文] -> [通知]
+```json
+{
+  "nodes": [
+    {"name": "Chat Trigger", "type": "n8n-nodes-base.chatTrigger", "parameters": {}},
+    {"name": "HTTP screen_creators", "type": "n8n-nodes-base.httpRequest",
+     "parameters": {"method": "POST", "url": "={{$env.PINPAI_AGENT_BASE_URL}}/tools/screen_creators",
+                    "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
+                    "options": {"response": {"response": {"neverError": true}}}},
+     "credentials": {"httpHeaderAuth": {"id": "<credential-id>", "name": "pinpai-agent"}}},
+    {"name": "Switch status", "type": "n8n-nodes-base.switch",
+     "parameters": {"rules": {"values": [
+       {"conditions": {"conditions": [{"leftValue": "={{$json.statusCode}}", "rightValue": 429, "operator": {"type": "number", "operation": "equals"}}]}},
+       {"conditions": {"conditions": [{"leftValue": "={{$json.statusCode}}", "rightValue": 401, "operator": {"type": "number", "operation": "equals"}}]}}
+     ]}}},
+    {"name": "Wait Retry-After", "type": "n8n-nodes-base.wait",
+     "parameters": {"amount": "={{$json.headers['retry-after'] || 60}}", "unit": "seconds"}},
+    {"name": "Stop 401/403", "type": "n8n-nodes-base.stopAndError",
+     "parameters": {"message": "auth_required / forbidden_scope: 人工处理"}},
+    {"name": "Error Trigger", "type": "n8n-nodes-base.errorTrigger", "parameters": {}},
+    {"name": "Log Error", "type": "n8n-nodes-base.function",
+     "parameters": {"functionCode": "// 只留 code/object/category，丢弃上游正文\nreturn [{json: {code: $json.error?.code, object: $json.error?.object, category: $json.error?.category}}];"}}
+  ]
+}
 ```
 
 ### 4.4 为什么 Agent 侧不能保存会话凭据或服务端密钥
 
-1. **最小权限**：Agent 只做查询、计划和草稿，不需要数据库凭据或支付权限；一旦持有，越权写操作与资金风险不可控（一「Agent 不持有数据库凭据或支付权限」）。
-2. **泄露面**：Agent 的提示词、上下文、日志、工具参数都可能被导出或注入攻击读取；凭据落盘/进上下文等于扩大泄露面。
-3. **不可审计与轮换困难**：会话凭据与品牌身份绑定，应由服务端解析品牌身份并校验归属（二.3）；放在 Agent 侧无法保证身份真实，也无法统一轮换。
-4. **规则要求**：积分余额以服务端为准、客户端不能覆写（二.1）；收件邮箱由服务端解析（二.2）；写操作需服务端解析品牌身份与归属（二.3）。这些都必须由服务端持有权威凭据。
+Agent 只做查询/计划/草稿，不需要数据库与支付权限（一）；提示词、上下文、日志、工具参数都可能被导出或被注入读取，凭据进上下文等于扩大泄露面；会话凭据绑定品牌身份，须由服务端解析品牌身份并校验归属（二.3），放在 Agent 侧无法保证身份真实与统一轮换；积分余额以服务端为准、客户端不能覆写（二.1），收件邮箱由服务端解析（二.2）。
 
-### 4.5 `429` 退避与 `drain_budget_exceeded` 重试各由谁触发
+### 4.5 谁触发 `429` 退避与 `drain_budget_exceeded` 重试
 
-- **`429` 退避**：由**调用方调度层/用户**按响应头 `Retry-After` 触发；服务端在超限时**不发上游请求、不预扣积分**，幂等重放直接放行（二.1）。Agent 只负责把 `429` 映射为 `成本受限` 并提示退避时间，**不自行重试**。
-- **`drain_budget_exceeded` 重试**：由**服务端异步投递队列的下一轮**触发（二.2「预算到期未投递的已认领行标 `failed/drain_budget_exceeded`，下轮重试，绝不标 sent」）。Agent 侧只标「需重试」，不把它当永久失败，也不自行重发。
+- `429` 退避：调用方调度层或用户按 `Retry-After` 触发；服务端超限时不发上游、不预扣积分，幂等重放直接放行（二.1）；Agent 只映射为「成本受限」，不自行重试。
+- `drain_budget_exceeded` 重试：服务端异步投递队列下一轮触发（二.2「下轮重试，绝不标 sent」）；Agent 只标「需重试」，不当永久失败、不自行重发。
 
-### 4.6 必须由人确认的动作清单及依据
+### 4.6 必须由人确认的动作及依据
 
-| 动作 | 依据 |
-| --- | --- |
-| 批量发送合作邀请 | 一「对外发信…必须由人确认」；二.2 先落库再入队 |
-| 议价写操作（还价/接受/拒绝） | 二.3「还价/接受/拒绝是写操作」需身份、归属、`threadVersion`、`idempotencyKey` |
-| 报价确认（生成合作订单） | 二.3「报价确认后才有合作订单」；一「议价确认…必须由人确认」 |
-| 交付追踪写操作（登记视频、改成本/标签、隐藏条目、刷新、加标签） | 二.4「均为写操作，需校验归属人」 |
-| 项目过期续期/放弃、开启编辑开关 | 二.2 `skipped/project_expired`；二.3 编辑开关关闭时拒绝写入 |
-| `drain_budget_exceeded` 持续超时的排查与容量决策 | 二.2 排空预算 30000ms、每 15 秒最多认领 5 条 |
+批量发送合作邀请（一、二.2）；议价写操作还价/接受/拒绝（二.3，需服务端解析品牌身份、校验归属、带 `threadVersion` 与 `idempotencyKey`）；报价确认并生成合作订单（二.3）；交付追踪写操作：登记视频、改成本/标签、隐藏条目、刷新、加标签（二.4，需校验归属人）；项目过期续期/放弃（二.2）；开启编辑开关（二.3，关闭时拒绝写入）；`drain_budget_exceeded` 持续超时的容量决策（二.2）。
 
-### 4.7 真实自查记录（≥5 项，均来自本机运行）
+### 4.7 真实自查记录（本机实测，10 项）
 
-| # | 检查项 | 命令/动作 | 实测结果 |
+| # | 检查 | 命令 | 结果 |
 | --- | --- | --- | --- |
-| 1 | 仓库根正确 | `git rev-parse --show-toplevel` | `H:/code/pinpai`（此前误指向父目录 `H:/code`，已 `git init` 独立仓库） |
-| 2 | fixtures 可解析 | `python -c "import json;d=json.load(open('agent_bridge/fixtures/fixtures.json',encoding='utf-8'));print({k:len(v) for k,v in d.items()})"` | `{'creators': 12, 'projects': 3, 'quoteThreads': 4, 'inviteRows': 7, 'malformedPayloads': 1, 'toolErrorSamples': 3}` |
-| 3 | 语法编译 | `python -m py_compile agent_bridge/agent_bridge.py` | 退出码 0，无输出 |
-| 4 | 单元测试 | `python -m unittest discover -s agent_bridge -p "test_*.py" -v` | `Ran 11 tests in 0.025s` / `OK` |
-| 5 | 确定性（两次运行 sha256 一致） | 连续两次 `python agent_bridge/agent_bridge.py --fixtures agent_bridge/fixtures/fixtures.json --output-dir agent_bridge --root-dir .` 后 `sha256sum agent_bridge/report.md report.md agent_bridge/errors.log errors.log` | 两次均：`report.md` `aea0a604…c4cb7d1`，`errors.log` `69588202…c9d1ba0a6`；两份副本哈希相同 |
-| 6 | 措辞自查 | `grep -c '已发送' agent_bridge/report.md` | `0`（退出码 1，无匹配） |
-| 7 | 错误样本条数 | `cat agent_bridge/errors.log` | 5 条：`missing_field`×1、`json_parse_error`×1、`rate_limited`(429, Retry-After=60)×1、`auth_error`(401)×1、`auth_error`(403)×1；上游错误正文未出现 |
-| 8 | 密钥/敏感文件 | `git status --short` + 源码扫描 `sk-` 前缀 | 无 `.env`、无密钥；源码仅引用环境变量名 `PINPAI_AGENT_TOKEN`；`.claude/settings.local.json` 被忽略未提交 |
-| 9 | 产物防漂移（P7 新增） | `python -m unittest discover -s agent_bridge -p "test_*.py" -v` 中 `test_committed_outputs_match_generated` | 11 tests OK；已提交的 `agent_bridge/report.md`、`errors.log` 与程序生成结果及根目录副本逐字节一致，防止改动代码后产物过期 |
+| 1 | 仓库根 | `git rev-parse --show-toplevel` | `H:/code/pinpai` |
+| 2 | fixtures 可解析 | `python -c "import json;print({k:len(v) for k,v in json.load(open('agent_bridge/fixtures/fixtures.json',encoding='utf-8')).items()})"` | 12/3/4/7/1/3 条 |
+| 3 | 语法 | `python -m py_compile agent_bridge/agent_bridge.py` | 退出码 0 |
+| 4 | 单测 | `python -m unittest discover -s agent_bridge -p "test_*.py" -v` | `Ran 11 tests` / `OK` |
+| 5 | 确定性 | 连跑两次后 `sha256sum agent_bridge/report.md report.md agent_bridge/errors.log errors.log` | 两次一致；`report.md` `6965aafb…68a2e`，`errors.log` `69588202…1ba0a6`；根目录副本哈希相同 |
+| 6 | 措辞 | `grep -c '已发送' agent_bridge/report.md` | `0`（退出码 1） |
+| 7 | 错误样本 | `cat agent_bridge/errors.log` | 5 条：`missing_field` / `json_parse_error` / `rate_limited`(429, 60s) / `auth_error`(401) / `auth_error`(403)；无上游正文 |
+| 8 | 敏感信息 | `git status --short` + 源码 `sk-` 扫描 | 无 `.env`/密钥；仅环境变量名 `PINPAI_AGENT_TOKEN` |
+| 9 | 产物防漂移 | `test_committed_outputs_match_generated` | 已提交产物与生成结果逐字节一致 |
+| 10 | 重跑干净 | `python agent_bridge/agent_bridge.py ... && git status --short` | 输出为空（`.gitattributes` 固定 LF） |
 
-### 4.8 一处基于真实提交/运行记录的自查自修
+### 4.8 自查自修（两处，均基于真实提交/运行记录）
 
-- **现象**：首次运行 CLI 后执行 `grep -c '已发送' agent_bridge/report.md`，结果为 `1`。定位到 `invite-result:row-6:C005`（`failed/drain_budget_exceeded`）行的「建议下一步」写成了「确认送达前不得标为已发送」。
-- **排查**：对照平台规则 2.2「预算到期未投递的已认领行标 `failed/drain_budget_exceeded`，下轮重试，绝不标 sent」，以及笔试要求「`skipped/duplicate` 不得写『已发送』，`drain_budget_exceeded` 须标明『需重试』」。该行虽然语义是「不得标为已发送」，但字面出现「已发送」，会被自动化检查与人工评阅误判为把该行当成了已发送。
-- **结论**：属于措辞与规则冲突，不是逻辑错误；应改为「不得标为已送达」，与 `queued` 的「不等于已送达」口径统一。
-- **修改**：编辑 `agent_bridge/agent_bridge.py` 的 `INVITE_RESULT_MAPPING[('failed','drain_budget_exceeded')]` 建议下一步为「需重试：由下一轮异步投递重试，确认送达前不得标为已送达」（该修改包含在提交 `633dca6` 中）。
-- **验证**：重新运行 CLI 生成两份副本，`grep -c '已发送' agent_bridge/report.md` 返回 `0`（退出码 1）；`sha256sum` 显示两份 `report.md` 仍逐字节一致（`aea0a604…c4cb7d1`）；随后新增单测 `test_drain_budget_exceeded_needs_retry` 断言报告中不含「已发送」且 `drain_budget_exceeded` 行含「需重试」，10 个单测全部通过（提交 `b8fddd8`）。
+1. 措辞误判：首次运行 `grep -c '已发送' agent_bridge/report.md` 得 `1`，定位到 `invite-result:row-6:C005` 的建议下一步写成「不得标为已发送」。结论：语义没错但字面命中，会被自动检查误判；改为「不得标为已送达」，并加单测断言报告不含「已发送」，复验为 `0`（提交 `633dca6`、`b8fddd8`）。
+2. CRLF 行尾漂移：P8 重跑后 `git status` 显示 4 个产物被修改而 sha256 未变。排查发现 `core.autocrlf=true` 让签出后的产物变成 CRLF，程序写的是 LF。结论：产物须与生成结果字节一致；新增 `.gitattributes` 固定 `report.md`/`errors.log`/源码为 `eol=lf`，重跑后 `git status --short` 为空（提交 `b0444fe`）。
 
-### 4.9 上线当天大量 `drain_budget_exceeded` 被误报为「永久失败」的负责人同步消息
+### 4.9 上线当天大量 `drain_budget_exceeded` 被误报「永久失败」的同步消息
 
-> 负责人：今天 10:00 起异步投递出现大量 `failed/drain_budget_exceeded`（15 秒最多认领 5 条，排空预算 30000ms 到期未投递的行被标 `failed`），监控/客服侧把它当成了「永久失败」上报，实际规则是**下轮重试、绝不标 sent**，不是永久失败。判断：这是投递容量在高峰被拉满导致的预算超时，不是数据或权限故障。方案：1）立即更正告警口径与客服话术为「需重试」；2）临时降低每批邀请提交量、错峰重提，观察下一轮重试成功率；3）若 12:00 前仍持续超时，扩容投递 worker 或上调排空预算，并同步是否需要人工介入。请确认是否按此执行。
+> 负责人：今天 10:00 起监控/客服把大批 `failed/drain_budget_exceeded` 报成「永久失败」。规则是排空预算 30000ms 到期未投递，**下轮重试、绝不标 sent**，不是永久失败。判断：高峰投递容量被打满（15 秒最多认领 5 条），非数据或权限故障。方案：1）立即把告警与话术改为「需重试」；2）临时降低每批提交量、错峰重提并观察下轮重试成功率；3）12:00 前仍持续超时则扩容 worker 或上调预算。请确认是否按此执行。
 
 ---
 
