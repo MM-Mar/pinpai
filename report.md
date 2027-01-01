@@ -49,7 +49,6 @@
 | invite-result:row-1:C001 | 可推进 | 逐行结果 status=queued（已入队，未确认送达） | 等待异步投递回执；送达前不得写成已送达 |
 | invite-result:row-3:C007 | 可推进 | 逐行结果 duplicate/duplicate_email | 同邮箱仅首行处理，本行不发送 |
 | invite-result:row-4:C002 | 可推进 | 逐行结果 duplicate/duplicate_in_request | 保留首行，本行不发送 |
-| invite-result:row-6:C005 | 可推进 | 逐行结果 failed/drain_budget_exceeded（排空预算 30000ms 内未投递，绝不标 sent） | 需重试：由下一轮异步投递重试，确认送达前不得标为已送达 |
 | quote-thread:Q003 | 可推进 | draft aligned=True; currentVersion=5 >= incomingVersion=5; 旧事件按 eventId 去重忽略（applied=false）并保留审计 | 无需重复提交；仅保留审计记录 |
 
 ### 需补信息
@@ -83,6 +82,7 @@
 
 | 对象标识 | 分类 | 证据 | 建议下一步 |
 | --- | --- | --- | --- |
+| invite-result:row-6:C005 | 成本受限 | 逐行结果 failed/drain_budget_exceeded（排空预算 30000ms 内未投递，绝不标 sent） | 需重试：由下一轮异步投递重试，确认送达前不得标为已送达 |
 | screen_creators:quota-001 | 成本受限 | error=rate_limited; status=429; Retry-After=60s; HTTP 429; Retry-After=60s; 上游正文已隐藏，未发上游重试、不预扣积分 | 按 Retry-After=60s 退避后由调度或用户重新发起；积分与配额以服务端为准，不预扣 |
 
 ## 5. 异常隔离摘要

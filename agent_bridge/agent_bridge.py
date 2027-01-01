@@ -298,7 +298,7 @@ INVITE_RESULT_MAPPING: dict[tuple[str, str], tuple[str, str, str]] = {
     ('skipped', 'project_expired'): ('需人确认', '逐行结果 skipped/project_expired', '人工确认项目状态；本行不发送'),
     ('duplicate', 'duplicate_email'): ('可推进', '逐行结果 duplicate/duplicate_email', '同邮箱仅首行处理，本行不发送'),
     ('duplicate', 'duplicate_in_request'): ('可推进', '逐行结果 duplicate/duplicate_in_request', '保留首行，本行不发送'),
-    ('failed', 'drain_budget_exceeded'): ('可推进', '逐行结果 failed/drain_budget_exceeded（排空预算 30000ms 内未投递，绝不标 sent）', '需重试：由下一轮异步投递重试，确认送达前不得标为已送达'),
+    ('failed', 'drain_budget_exceeded'): ('成本受限', '逐行结果 failed/drain_budget_exceeded（排空预算 30000ms 内未投递，绝不标 sent）', '需重试：由下一轮异步投递重试，确认送达前不得标为已送达'),
     ('failed', 'upstream_unavailable'): ('需人确认', '逐行结果 failed/upstream_unavailable', '人工查看失败原因后再决定是否重试'),
 }
 
