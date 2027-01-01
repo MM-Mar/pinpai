@@ -137,6 +137,12 @@ root copy dir: H:\code\pinpai
 | 重跑后工作区干净 | 运行 CLI 后 `git status --short` 为空（`.gitattributes` 固定 LF） |
 | 未验证 | `--backend https` 未连真实服务端，仅覆盖「未配置 base URL」「无 token」两条分支 |
 
+## 密钥与敏感文件自查
+
+- 仓库不含密钥、Token、会话凭据或 `.env`：`git ls-files` 无 `.env`/`secret`/`token`/`credential` 命名文件；`.gitignore` 排除 `.env`、`.env.*`。
+- 源码只引用环境变量名 `PINPAI_AGENT_TOKEN` / `PINPAI_AGENT_BASE_URL`，无任何真实值；`sk-` 扫描无匹配。
+- 提交前执行 `git status --short` 确认无敏感或临时文件；运行 CLI 重生成产物后工作区仍为空。
+
 ## 已知边界
 
 - `plan_invite_batch` 只出计划，不调用发送、不落库；异步投递的排空预算由服务端负责，逐行结果样本来自 `fixtures.inviteRows`
