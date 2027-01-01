@@ -27,7 +27,7 @@
 | T4 | 权限 | 确认写操作的服务端前置校验：品牌身份解析、归属校验、`threadVersion`、`idempotencyKey`、`eventId` 去重、编辑开关 | 校验点列表 + 审计日志字段 | 旧事件 `current >= incoming` 返回 `applied=false` 且留审计；编辑开关关闭时拒绝写入 | T3 | 与现有服务端实现不一致 |
 | T5 | Agent 接入 | 实现 `agent_bridge` 本地可运行版本（mock 后端 + HTTPS 替换位） | `agent_bridge/agent_bridge.py` + `fixtures.json` | 三个函数按规则运行；`call_tool` 可 mock；HTTPS 凭据只读环境变量；无硬编码密钥 | T1、T2 | 规则理解偏差；用单测锁定 |
 | T6 | Agent 接入 | 编写 Claude Code skill / MCP 与 n8n HTTP 节点接入骨架 | 两份骨架文档（仅结构字段，无凭据） | 接入方只需填服务地址与环境变量名；错误处理节点覆盖 429/401/403/预算超时 | T5 | n8n 错误分支易漏 |
-| T7 | 验证 | 单元测试与确定性验证 | `test_agent_bridge.py`（10 个用例）+ 两次运行 sha256 记录 | 全部用例通过；连续两次运行 `report.md`/`errors.log` 字节一致 | T5 | 输出含时间戳/随机值导致不确定 |
+| T7 | 验证 | 单元测试与确定性验证 | `test_agent_bridge.py`（11 个用例）+ 两次运行 sha256 记录 | 全部用例通过；连续两次运行 `report.md`/`errors.log` 字节一致 | T5 | 输出含时间戳/随机值导致不确定 |
 | T8 | 验证 | 异常隔离与自查记录 | `errors.log` 5 条样本 + 自查记录 ≥5 项 | 缺字段、坏 JSON、429、401/403 分别隔离且不中断；报告措辞无「已发送」误用 | T7 | 手改输出；必须由程序生成 |
 
 ### 1.3 三类权限清单
@@ -80,9 +80,9 @@
 
 ### 1.4 工程师同步消息（≤150 字）
 
-> 背景：品牌达人平台 Agent 接入，先做只读筛选/邀请计划/议价草稿。已完成：工具契约、权限三类清单、本地 `agent_bridge` 及 10 个单测。需你确认：请求体邮箱不采信、单批 200 上限分批口径，并协助补服务端归属校验点。请本周三前回复。
+> 背景：品牌达人平台 Agent 接入，先做只读筛选/邀请计划/议价草稿。已完成：工具契约、权限三类清单、本地 `agent_bridge` 及 11 个单测。需你确认：请求体邮箱不采信、单批 200 上限分批口径，并协助补服务端归属校验点。请本周三前回复。
 
-（共 126 字，含标点。）
+（共 128 字，含标点。）
 
 ---
 
@@ -427,11 +427,12 @@ skill:
 | 1 | 仓库根正确 | `git rev-parse --show-toplevel` | `H:/code/pinpai`（此前误指向父目录 `H:/code`，已 `git init` 独立仓库） |
 | 2 | fixtures 可解析 | `python -c "import json;d=json.load(open('agent_bridge/fixtures/fixtures.json',encoding='utf-8'));print({k:len(v) for k,v in d.items()})"` | `{'creators': 12, 'projects': 3, 'quoteThreads': 4, 'inviteRows': 7, 'malformedPayloads': 1, 'toolErrorSamples': 3}` |
 | 3 | 语法编译 | `python -m py_compile agent_bridge/agent_bridge.py` | 退出码 0，无输出 |
-| 4 | 单元测试 | `python -m unittest discover -s agent_bridge -p "test_*.py" -v` | `Ran 10 tests in 0.024s` / `OK` |
+| 4 | 单元测试 | `python -m unittest discover -s agent_bridge -p "test_*.py" -v` | `Ran 11 tests in 0.025s` / `OK` |
 | 5 | 确定性（两次运行 sha256 一致） | 连续两次 `python agent_bridge/agent_bridge.py --fixtures agent_bridge/fixtures/fixtures.json --output-dir agent_bridge --root-dir .` 后 `sha256sum agent_bridge/report.md report.md agent_bridge/errors.log errors.log` | 两次均：`report.md` `aea0a604…c4cb7d1`，`errors.log` `69588202…c9d1ba0a6`；两份副本哈希相同 |
 | 6 | 措辞自查 | `grep -c '已发送' agent_bridge/report.md` | `0`（退出码 1，无匹配） |
 | 7 | 错误样本条数 | `cat agent_bridge/errors.log` | 5 条：`missing_field`×1、`json_parse_error`×1、`rate_limited`(429, Retry-After=60)×1、`auth_error`(401)×1、`auth_error`(403)×1；上游错误正文未出现 |
 | 8 | 密钥/敏感文件 | `git status --short` + 源码扫描 `sk-` 前缀 | 无 `.env`、无密钥；源码仅引用环境变量名 `PINPAI_AGENT_TOKEN`；`.claude/settings.local.json` 被忽略未提交 |
+| 9 | 产物防漂移（P7 新增） | `python -m unittest discover -s agent_bridge -p "test_*.py" -v` 中 `test_committed_outputs_match_generated` | 11 tests OK；已提交的 `agent_bridge/report.md`、`errors.log` 与程序生成结果及根目录副本逐字节一致，防止改动代码后产物过期 |
 
 ### 4.8 一处基于真实提交/运行记录的自查自修
 

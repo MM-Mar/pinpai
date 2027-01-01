@@ -205,6 +205,16 @@ class ReportAndBackendTests(unittest.TestCase):
             self.assertEqual((bridge_dir / 'report.md').read_text(encoding='utf-8'), first[0])
             self.assertEqual((repo_dir / 'errors.log').read_text(encoding='utf-8'), first[1])
 
+    def test_committed_outputs_match_generated(self):
+        report, errors_text = ab.build_report(self.fixtures, ab.MockBackend(self.fixtures))
+        repo_root = HERE.parent
+        self.assertEqual((HERE / 'report.md').read_text(encoding='utf-8'), report)
+        self.assertEqual((HERE / 'errors.log').read_text(encoding='utf-8'), errors_text)
+        self.assertEqual((repo_root / 'report.md').read_text(encoding='utf-8'), report)
+        self.assertEqual((repo_root / 'errors.log').read_text(encoding='utf-8'), errors_text)
+        self.assertEqual((HERE / 'report.md').read_bytes(), (repo_root / 'report.md').read_bytes())
+        self.assertEqual((HERE / 'errors.log').read_bytes(), (repo_root / 'errors.log').read_bytes())
+
     def test_call_tool_mock_guards_and_https_seam(self):
         backend = ab.MockBackend(self.fixtures)
         with self.assertRaises(ab.ToolError) as ctx:
