@@ -1,0 +1,5 @@
+{"category": "需补信息", "code": "missing_field", "message": "missing required field: creatorId", "object": "creator#12"}
+{"category": "需补信息", "code": "json_parse_error", "message": "JSONDecodeError at line 1 column 50", "object": "quoteThread:Q-BAD"}
+{"category": "成本受限", "code": "rate_limited", "message": "HTTP 429; Retry-After=60s; 上游正文已隐藏，未发上游重试、不预扣积分", "object": "screen_creators:quota-001", "retryAfter": 60, "status": 429}
+{"category": "需人确认", "code": "auth_error", "message": "HTTP 401; 上游正文已隐藏; 需人工检查接入凭据", "object": "plan_invite_batch:auth-001", "status": 401}
+{"category": "越权拒绝", "code": "auth_error", "message": "HTTP 403; 上游正文已隐藏; 品牌身份或资源归属校验未通过", "object": "draft_negotiation:auth-002", "status": 403}
