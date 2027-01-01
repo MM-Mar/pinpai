@@ -158,6 +158,7 @@ class ReportAndBackendTests(unittest.TestCase):
                        if 'drain_budget_exceeded' in line and 'invite-result' in line]
         self.assertEqual(len(drain_lines), 1)
         self.assertIn('需重试', drain_lines[0])
+        self.assertIn('成本受限', drain_lines[0])
         self.assertNotIn('已发送', report)
         for line in report.splitlines():
             if 'invite-result' in line and ('skipped' in line or 'duplicate' in line):
